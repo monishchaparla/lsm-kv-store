@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lsm-kv-store — Planned</title>
+<meta name="description" content="Plan for an LSM-tree key-value storage engine in C++20: write-ahead log, SSTables, Bloom filters, compaction. Status: planned, implementation not started.">
+<meta name="color-scheme" content="light dark">
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --text: #1c1b19;
+    --muted: #55524c;
+    --line: #d9d5cb;
+    --accent: #1f4fd6;
+    --badge-bg: #fff1c2;
+    --badge-text: #5c4300;
+    --badge-line: #b98a00;
+    --svg-box: #eef1fb;
+    --svg-stroke: #1f4fd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151513;
+      --surface: #1e1d1b;
+      --text: #ecebe6;
+      --muted: #b4b0a6;
+      --line: #3a3833;
+      --accent: #8fb0ff;
+      --badge-bg: #3a2f08;
+      --badge-text: #ffe39a;
+      --badge-line: #c99a10;
+      --svg-box: #232a3d;
+      --svg-stroke: #8fb0ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .skip { position: absolute; left: -999px; top: 0; background: var(--surface); color: var(--text); padding: .5rem 1rem; z-index: 10; }
+  .skip:focus { left: 1rem; top: 1rem; }
+  a { color: var(--accent); }
+  a:focus-visible, .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 56rem; margin: 0 auto; padding: 0 1rem; }
+  header { padding: 3rem 0 1.5rem; }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; margin: .75rem 0 .5rem; }
+  h2 { font-size: 1.5rem; margin: 0 0 .75rem; }
+  h3 { font-size: 1.05rem; margin: 0 0 .25rem; }
+  .badge {
+    display: inline-block; padding: .2rem .7rem; border-radius: 999px;
+    background: var(--badge-bg); color: var(--badge-text);
+    border: 1px solid var(--badge-line); font-weight: 600; font-size: .9rem;
+  }
+  .lede { font-size: 1.15rem; color: var(--muted); max-width: 42rem; margin: 0 0 1.5rem; }
+  .btn {
+    display: inline-block; padding: .65rem 1.1rem; border-radius: .5rem;
+    background: var(--accent); color: var(--bg); font-weight: 600; text-decoration: none;
+  }
+  section { padding: 2rem 0; border-top: 1px solid var(--line); }
+  .note { color: var(--muted); }
+  figure { margin: 1rem 0; }
+  figcaption { color: var(--muted); font-size: .95rem; margin-top: .5rem; }
+  .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: .75rem; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 40rem; height: auto; }
+  .diagram text { fill: var(--text); font: 13px system-ui, sans-serif; }
+  .diagram .box { fill: var(--svg-box); stroke: var(--svg-stroke); stroke-width: 1.5; }
+  .diagram .arrow { stroke: var(--svg-stroke); stroke-width: 1.5; fill: none; }
+  .diagram .dash { stroke-dasharray: 5 4; }
+  .diagram marker path { fill: var(--svg-stroke); }
+  .ms { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem; }
+  .ms li { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+  .ms .id { font-weight: 700; color: var(--accent); }
+  .cols { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+  .card p { margin: .25rem 0 0; }
+  ul { padding-left: 1.2rem; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
+  footer { padding: 2rem 0 3rem; border-top: 1px solid var(--line); color: var(--muted); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header>
+  <div class="wrap">
+    <span class="badge">Status: Planned</span>
+    <h1>lsm-kv-store</h1>
+    <p class="lede">A small embedded key-value storage engine in C++20, built on a Log-Structured Merge-tree. This page presents the plan. Implementation has not started yet.</p>
+    <a class="btn" href="https://github.com/monishchaparla/lsm-kv-store">View the plan on GitHub</a>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+  <section aria-labelledby="summary">
+    <h2 id="summary">Summary</h2>
+    <p>Databases must take writes quickly and still survive a crash. An LSM-tree makes every write sequential: append to a log, insert into a sorted in-memory table, flush full tables to immutable sorted files, and merge those files in the background.</p>
+    <p>The plan covers a memtable, a write-ahead log with CRC32 recovery, SSTables with a sparse index, Bloom filters, leveled compaction, a CLI and a benchmark binary that reports ops/sec and p50/p99 latency. No results exist yet and none are claimed.</p>
+    <p class="note">Future work, not promised: networking, transactions, MVCC, replication.</p>
+  </section>
+
+  <section aria-labelledby="arch">
+    <h2 id="arch">Architecture</h2>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 760 310" role="img" aria-labelledby="dt dd">
+          <title id="dt">LSM-tree architecture</title>
+          <desc id="dd">The CLI and benchmark call the DB API. Writes are appended to the write-ahead log and inserted into the memtable. A full memtable becomes immutable and is flushed to Level 0 SSTables, which compaction merges into Levels 1 to N. A MANIFEST records the live tables. Reads check the memtable, the immutable memtable, then each SSTable through its Bloom filter and sparse index.</desc>
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker>
+          </defs>
+          <rect class="box" x="10" y="130" width="110" height="50" rx="8"/>
+          <text x="65" y="160" text-anchor="middle">CLI / bench</text>
+
+          <rect class="box" x="160" y="130" width="130" height="50" rx="8"/>
+          <text x="225" y="153" text-anchor="middle">DB API</text>
+          <text x="225" y="169" text-anchor="middle">Put · Get · Delete</text>
+
+          <rect class="box" x="340" y="30" width="150" height="50" rx="8"/>
+          <text x="415" y="52" text-anchor="middle">Write-ahead log</text>
+          <text x="415" y="68" text-anchor="middle">CRC32 per record</text>
+
+          <rect class="box" x="340" y="130" width="150" height="50" rx="8"/>
+          <text x="415" y="152" text-anchor="middle">Memtable</text>
+          <text x="415" y="168" text-anchor="middle">sorted, in memory</text>
+
+          <rect class="box" x="340" y="230" width="150" height="50" rx="8"/>
+          <text x="415" y="260" text-anchor="middle">Immutable memtable</text>
+
+          <rect class="box" x="540" y="230" width="210" height="50" rx="8"/>
+          <text x="645" y="252" text-anchor="middle">Level 0 SSTables</text>
+          <text x="645" y="268" text-anchor="middle">Bloom + sparse index each</text>
+
+          <rect class="box" x="540" y="130" width="210" height="50" rx="8"/>
+          <text x="645" y="152" text-anchor="middle">Levels 1..N SSTables</text>
+          <text x="645" y="168" text-anchor="middle">non-overlapping</text>
+
+          <rect class="box" x="540" y="30" width="210" height="50" rx="8"/>
+          <text x="645" y="52" text-anchor="middle">MANIFEST</text>
+          <text x="645" y="68" text-anchor="middle">live table set</text>
+
+          <path class="arrow" marker-end="url(#ah)" d="M120 155H160"/>
+          <path class="arrow" marker-end="url(#ah)" d="M290 140L340 62"/>
+          <path class="arrow" marker-end="url(#ah)" d="M290 155H340"/>
+          <path class="arrow" marker-end="url(#ah)" d="M415 180V230"/>
+          <path class="arrow" marker-end="url(#ah)" d="M490 255H540"/>
+          <path class="arrow" marker-end="url(#ah)" d="M645 230V180"/>
+          <path class="arrow dash" marker-end="url(#ah)" d="M645 80V130"/>
+          <text x="262" y="100">1. append</text>
+          <text x="296" y="148">2. insert</text>
+          <text x="424" y="210">when full</text>
+          <text x="497" y="248">flush</text>
+          <text x="655" y="208">compaction</text>
+          <text x="655" y="108">records</text>
+        </svg>
+      </div>
+      <figcaption>Write path: WAL, then memtable, then flush, then compaction. Read path: memtable, immutable memtable, then SSTables newest to oldest, each checked through its Bloom filter and sparse index.</figcaption>
+    </figure>
+    <div class="cols">
+      <div class="card"><h3>Write</h3><p>Append to the WAL, insert into the memtable. A full memtable is flushed to a Level 0 SSTable and the old WAL is removed once the MANIFEST is updated.</p></div>
+      <div class="card"><h3>Read</h3><p>Newest data first. A Bloom filter skips tables that cannot hold the key; the sparse index narrows the rest to one block. A tombstone means deleted.</p></div>
+      <div class="card"><h3>Recover</h3><p>Load the MANIFEST, replay the WAL, stop at the first torn or CRC-failing record and truncate there.</p></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ms">
+    <h2 id="ms">Milestones</h2>
+    <ol class="ms">
+      <li><span class="id">M1</span> <strong>Memtable, WAL, recovery, CLI.</strong> Acknowledged writes survive a kill and reopen. A flipped byte or torn tail is caught by CRC and recovery stops cleanly.</li>
+      <li><span class="id">M2</span> <strong>SSTables, sparse index, MANIFEST.</strong> Memtable flushes to a table, reads go through the index, reopen finds tables via MANIFEST, corrupted blocks are reported.</li>
+      <li><span class="id">M3</span> <strong>Bloom filters, merged reads, tombstones.</strong> Newest-to-oldest read path, deletes hide older values, Bloom skips verified by a counter, model check against <code>std::map</code> agrees.</li>
+      <li><span class="id">M4</span> <strong>Compaction.</strong> Background leveled compaction, bounded Level 0, safe under crash injection at every step, clean under ThreadSanitizer.</li>
+      <li><span class="id">M5</span> <strong>Benchmark and docs.</strong> ops/sec and p50/p99 for fill, overwrite, read-hit, read-miss and mixed workloads, published with the exact command and machine info.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="stack">
+    <h2 id="stack">Tech stack and testing</h2>
+    <ul>
+      <li>C++20, CMake, GoogleTest.</li>
+      <li>GitHub Actions with AddressSanitizer and UndefinedBehaviorSanitizer, plus ThreadSanitizer for compaction.</li>
+      <li>Unit, corruption (flip and truncate), crash-injection and randomized model-based tests.</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="metrics">
+    <h2 id="metrics">What will be measured</h2>
+    <p>Throughput, p50/p99 latency, Bloom filter effect, write and space amplification, and recovery time. Nothing has been measured yet; results will be published with the command that produced them.</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Status: Planned — implementation not started yet. Full details: <a href="https://github.com/monishchaparla/lsm-kv-store">README and week-by-week plan on GitHub</a>.</p>
+  </div>
+</footer>
+</body>
+</html>
