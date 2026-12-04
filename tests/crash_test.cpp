@@ -99,5 +99,23 @@ INSTANTIATE_TEST_SUITE_P(Write, CrashTest,
                                            CrashCase{"write.after_wal", 0, 50, 4 << 20},
                                            CrashCase{"write.after_wal", 250, 400, 4 << 20}));
 
+// skip > 0 lets earlier flushes/compactions complete so the crash hits a populated database.
+INSTANTIATE_TEST_SUITE_P(
+    FlushCompactManifest, CrashTest,
+    ::testing::Values(CrashCase{"flush.mid", 0, 600, 8192}, CrashCase{"flush.mid", 3, 600, 8192},
+                      CrashCase{"flush.before_manifest", 0, 600, 8192},
+                      CrashCase{"flush.before_manifest", 4, 600, 8192},
+                      CrashCase{"flush.after_manifest", 0, 600, 8192},
+                      CrashCase{"flush.after_manifest", 4, 600, 8192},
+                      CrashCase{"compact.mid", 0, 600, 8192},
+                      CrashCase{"compact.mid", 2, 600, 8192},
+                      CrashCase{"compact.before_manifest", 0, 600, 8192},
+                      CrashCase{"compact.before_manifest", 2, 600, 8192},
+                      CrashCase{"compact.after_manifest", 0, 600, 8192},
+                      CrashCase{"compact.after_manifest", 2, 600, 8192},
+                      CrashCase{"manifest.mid_append", 0, 600, 8192},
+                      CrashCase{"manifest.mid_append", 5, 600, 8192},
+                      CrashCase{"manifest.before_current", 1, 600, 8192}));
+
 }  // namespace
 }  // namespace lsm

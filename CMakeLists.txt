@@ -22,12 +22,16 @@ endif()
 find_package(Threads REQUIRED)
 
 add_library(lsm
+  src/bloom.cpp
   src/coding.cpp
   src/crc32.cpp
   src/db.cpp
   src/fault.cpp
   src/file_util.cpp
+  src/iterator.cpp
+  src/manifest.cpp
   src/memtable.cpp
+  src/sstable.cpp
   src/status.cpp
   src/wal.cpp
 )
@@ -55,7 +59,12 @@ if(LSM_BUILD_TESTS)
   target_compile_options(lsm_crash_helper PRIVATE ${LSM_WARNINGS})
 
   add_executable(lsm_tests
+    tests/bloom_test.cpp
     tests/coding_test.cpp
+    tests/compaction_test.cpp
+    tests/manifest_test.cpp
+    tests/model_test.cpp
+    tests/sstable_test.cpp
     tests/crash_test.cpp
     tests/crc32_test.cpp
     tests/db_test.cpp

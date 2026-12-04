@@ -19,8 +19,14 @@ int main(int argc, char** argv) {
   std::FILE* log = std::fopen(argv[5], "w");
   if (!log) return 2;
 
+  // Small sizes so a few hundred operations cause flushes and compactions.
   lsm::Options opts;
   if (argc > 6) opts.memtable_bytes = std::strtoull(argv[6], nullptr, 10);
+  opts.block_bytes = 1024;
+  opts.l0_compaction_trigger = 2;
+  opts.level1_bytes = 16 << 10;
+  opts.level_multiplier = 4;
+  opts.target_file_bytes = 8 << 10;
   std::unique_ptr<lsm::DB> db;
   lsm::Status s = lsm::DB::Open(opts, dir, &db);
   if (!s.ok()) {
@@ -40,5 +46,17 @@ int main(int argc, char** argv) {
     std::fflush(log);
   }
   std::fclose(log);
+  // Drive the remaining crash points: flush, compactions, and a reopen (new MANIFEST).
+  if (!(s = db->Flush()).ok() || !(s = db->WaitForCompactions()).ok() ||
+      !(s = db->CompactAll()).ok()) {
+    std::fprintf(stderr, "maintenance: %s\n", s.ToString().c_str());
+    return 1;
+  }
+  db.reset();
+  s = lsm::DB::Open(opts, dir, &db);
+  if (!s.ok()) {
+    std::fprintf(stderr, "reopen: %s\n", s.ToString().c_str());
+    return 1;
+  }
   return 0;
 }

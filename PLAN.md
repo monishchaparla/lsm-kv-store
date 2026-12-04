@@ -8,7 +8,7 @@ Rough pace: 8 weeks, part-time. Milestones M1–M5 are defined in [README.md](RE
 
 - [ ] CMake project: library target, `lsm_cli`, `lsm_bench`, `tests`
 - [x] GoogleTest wired in via CMake `FetchContent`
-- [ ] GitHub Actions: Linux build + test, ASan + UBSan
+- [x] GitHub Actions: Linux build + test, ASan + UBSan
 - [x] `clang-format` config and `-Wall -Wextra -Werror`
 - [x] CRC32 implementation with known-vector tests
 - [x] Varint encode/decode with round-trip tests
@@ -29,41 +29,41 @@ Rough pace: 8 weeks, part-time. Milestones M1–M5 are defined in [README.md](RE
 - [x] CLI: `put`, `get`, `del`, `scan` against a data directory
 - [x] Corruption tests: flip a byte and truncate at every offset
 - [x] Kill-and-reopen test restores every acknowledged write
-- [ ] **M1 done-criteria in README all met**
+- [x] **M1 done-criteria in README all met**
 
 ## Week 4 — SSTable writer and reader
 
-- [ ] SSTable builder: data blocks, block CRC, sparse index block, footer
-- [ ] SSTable reader: footer check, index binary search, single block read
-- [ ] SSTable iterator for scans and later compaction
-- [ ] Tests: round trip, missing key, first/last key, corrupted block and footer detected
+- [x] SSTable builder: data blocks, block CRC, sparse index block, footer
+- [x] SSTable reader: footer check, index binary search, single block read
+- [x] SSTable iterator for scans and later compaction
+- [x] Tests: round trip, missing key, first/last key, corrupted block and footer detected
 
 ## Week 5 — Flush and MANIFEST (M2)
 
-- [ ] Memtable becomes immutable when full; new memtable + new WAL start
-- [ ] Flush immutable memtable to a Level 0 SSTable
-- [ ] MANIFEST log with `ADD_TABLE` / `REMOVE_TABLE`, `CURRENT` file, atomic rename
-- [ ] `DB::Open` loads table set from MANIFEST, then replays WAL
-- [ ] Delete old WAL only after MANIFEST update is durable
-- [ ] **M2 done-criteria in README all met**
+- [x] Memtable becomes immutable when full; new memtable + new WAL start
+- [x] Flush immutable memtable to a Level 0 SSTable
+- [x] MANIFEST log with `ADD_TABLE` / `REMOVE_TABLE`, `CURRENT` file, atomic rename
+- [x] `DB::Open` loads table set from MANIFEST, then replays WAL
+- [x] Delete old WAL only after MANIFEST update is durable
+- [x] **M2 done-criteria in README all met**
 
 ## Week 6 — Bloom filters and full read path (M3)
 
-- [ ] Bloom filter: build, serialize into SSTable, load in reader
-- [ ] Test: no false negatives; measure false-positive rate on random keys
-- [ ] Read path: memtable, immutable memtable, Level 0 newest to oldest, deeper levels
-- [ ] Tombstones hide older values across tables
-- [ ] Counter for "tables skipped by Bloom filter" exposed for tests
-- [ ] Model-check randomized test against `std::map`
-- [ ] **M3 done-criteria in README all met**
+- [x] Bloom filter: build, serialize into SSTable, load in reader
+- [x] Test: no false negatives; measure false-positive rate on random keys
+- [x] Read path: memtable, immutable memtable, Level 0 newest to oldest, deeper levels
+- [x] Tombstones hide older values across tables
+- [x] Counter for "tables skipped by Bloom filter" exposed for tests
+- [x] Model-check randomized test against `std::map`
+- [x] **M3 done-criteria in README all met**
 
 ## Week 7 — Compaction (M4)
 
-- [ ] Merging iterator over several SSTables (newest sequence wins)
-- [ ] Leveled compaction: L0 to L1, then level overflow to next level
-- [ ] Drop overwritten entries; drop tombstones only at the bottom level
-- [ ] Background compaction thread with safe handover of table sets to readers
-- [ ] Crash-injection hooks at each step; tests reopen and verify
+- [x] Merging iterator over several SSTables (newest sequence wins)
+- [x] Leveled compaction: L0 to L1, then level overflow to next level
+- [x] Drop overwritten entries; drop tombstones only at the bottom level
+- [x] Background compaction thread with safe handover of table sets to readers
+- [x] Crash-injection hooks at each step; tests reopen and verify
 - [ ] ThreadSanitizer CI job for compaction tests
 - [ ] **M4 done-criteria in README all met**
 

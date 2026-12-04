@@ -13,7 +13,7 @@ int Usage() {
                "       lsm_cli <data-dir> get <key>\n"
                "       lsm_cli <data-dir> del <key>\n"
                "       lsm_cli <data-dir> scan [start [end]]\n"
-               "       lsm_cli <data-dir> stats\n");
+               "       lsm_cli <data-dir> flush | compact | stats\n");
   return 2;
 }
 
@@ -60,11 +60,19 @@ int main(int argc, char** argv) {
       return true;
     });
     if (!s.ok()) return Fail(s);
+  } else if (cmd == "flush" && argc == 3) {
+    s = db->Flush();
+    if (!s.ok()) return Fail(s);
+    std::puts("OK");
+  } else if (cmd == "compact" && argc == 3) {
+    s = db->CompactAll();
+    if (!s.ok()) return Fail(s);
+    std::puts("OK");
   } else if (cmd == "stats" && argc == 3) {
     lsm::Stats st = db->GetStats();
-    std::printf("user_bytes_written %llu\nwal_bytes_written %llu\n",
-                static_cast<unsigned long long>(st.user_bytes_written),
-                static_cast<unsigned long long>(st.wal_bytes_written));
+    std::printf("tables_per_level");
+    for (int n : st.tables_per_level) std::printf(" %d", n);
+    std::printf("\nlive_sst_bytes %llu\n", static_cast<unsigned long long>(st.live_sst_bytes));
   } else {
     return Usage();
   }
