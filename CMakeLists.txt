@@ -43,6 +43,10 @@ add_executable(lsm_cli tools/lsm_cli.cpp)
 target_link_libraries(lsm_cli PRIVATE lsm)
 target_compile_options(lsm_cli PRIVATE ${LSM_WARNINGS})
 
+add_executable(lsm_bench tools/lsm_bench.cpp)
+target_link_libraries(lsm_bench PRIVATE lsm)
+target_compile_options(lsm_bench PRIVATE ${LSM_WARNINGS})
+
 if(LSM_BUILD_TESTS)
   include(FetchContent)
   FetchContent_Declare(googletest
