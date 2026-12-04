@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lsm-kv-store — Planned</title>
-<meta name="description" content="Plan for an LSM-tree key-value storage engine in C++20: write-ahead log, SSTables, Bloom filters, compaction. Status: planned, implementation not started.">
+<title>lsm-kv-store — LSM-tree key-value store in C++20</title>
+<meta name="description" content="An LSM-tree key-value storage engine in C++20: write-ahead log with CRC32 recovery, SSTables, Bloom filters, leveled compaction, crash-injection tests and measured benchmarks.">
 <meta name="color-scheme" content="light dark">
 <style>
   :root {
@@ -89,10 +89,10 @@
 
 <header>
   <div class="wrap">
-    <span class="badge">Status: Planned</span>
+    <span class="badge">Status: M1–M5 built and tested</span>
     <h1>lsm-kv-store</h1>
-    <p class="lede">A small embedded key-value storage engine in C++20, built on a Log-Structured Merge-tree. This page presents the plan. Implementation has not started yet.</p>
-    <a class="btn" href="https://github.com/monishchaparla/lsm-kv-store">View the plan on GitHub</a>
+    <p class="lede">A small embedded key-value storage engine in C++20, built on a Log-Structured Merge-tree. All five planned milestones are implemented, tested in CI under AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer, and benchmarked.</p>
+    <a class="btn" href="https://github.com/monishchaparla/lsm-kv-store">View the code on GitHub</a>
   </div>
 </header>
 
@@ -101,7 +101,7 @@
   <section aria-labelledby="summary">
     <h2 id="summary">Summary</h2>
     <p>Databases must take writes quickly and still survive a crash. An LSM-tree makes every write sequential: append to a log, insert into a sorted in-memory table, flush full tables to immutable sorted files, and merge those files in the background.</p>
-    <p>The plan covers a memtable, a write-ahead log with CRC32 recovery, SSTables with a sparse index, Bloom filters, leveled compaction, a CLI and a benchmark binary that reports ops/sec and p50/p99 latency. No results exist yet and none are claimed.</p>
+    <p>The engine has a memtable, a write-ahead log with CRC32 recovery, SSTables with a sparse index and Bloom filters, a MANIFEST for atomic table-set changes, background leveled compaction, a CLI and a benchmark binary that reports ops/sec and p50/p99 latency.</p>
     <p class="note">Future work, not promised: networking, transactions, MVCC, replication.</p>
   </section>
 
@@ -170,7 +170,7 @@
   </section>
 
   <section aria-labelledby="ms">
-    <h2 id="ms">Milestones</h2>
+    <h2 id="ms">Milestones (all done)</h2>
     <ol class="ms">
       <li><span class="id">M1</span> <strong>Memtable, WAL, recovery, CLI.</strong> Acknowledged writes survive a kill and reopen. A flipped byte or torn tail is caught by CRC and recovery stops cleanly.</li>
       <li><span class="id">M2</span> <strong>SSTables, sparse index, MANIFEST.</strong> Memtable flushes to a table, reads go through the index, reopen finds tables via MANIFEST, corrupted blocks are reported.</li>
@@ -185,20 +185,28 @@
     <ul>
       <li>C++20, CMake, GoogleTest.</li>
       <li>GitHub Actions with AddressSanitizer and UndefinedBehaviorSanitizer, plus ThreadSanitizer for compaction.</li>
-      <li>Unit, corruption (flip and truncate), crash-injection and randomized model-based tests.</li>
+      <li>75 tests: unit, corruption (flip every byte, cut at every offset), crash injection at 19 named points in a child process, and a randomized model check against <code>std::map</code>.</li>
     </ul>
   </section>
 
   <section aria-labelledby="metrics">
-    <h2 id="metrics">What will be measured</h2>
-    <p>Throughput, p50/p99 latency, Bloom filter effect, write and space amplification, and recovery time. Nothing has been measured yet; results will be published with the command that produced them.</p>
+    <h2 id="metrics">Measured results</h2>
+    <p>One Windows desktop (AMD64 Family 25 Model 80, 12 threads), GCC 16.2 Release, 200,000 keys, 100-byte values, single thread, no fsync per write. Median of 3 runs of <code>lsm_bench --num=200000</code>. Numbers from one machine; not comparable across machines.</p>
+    <ul>
+      <li>Writes: fillrandom 33,581 ops/s (p50 25.1 µs, p99 109.4 µs).</li>
+      <li>Reads: read-hit 18,663 ops/s (p50 45.4 µs); read-miss 262,349 ops/s (p50 2.0 µs).</li>
+      <li>Bloom filters: a missing key reads 0.030 data blocks instead of 3.552; read-miss throughput 262,349 vs 13,346 ops/s with filters off.</li>
+      <li>Write amplification 4.00, space amplification 1.67 after 400,000 puts and compaction.</li>
+      <li>Recovery: 16 MiB WAL reopens in 483–665 ms.</li>
+    </ul>
+    <p>Full tables and the exact commands: <a href="https://github.com/monishchaparla/lsm-kv-store/blob/main/docs/results.md">docs/results.md</a>.</p>
   </section>
 
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Status: Planned — implementation not started yet. Full details: <a href="https://github.com/monishchaparla/lsm-kv-store">README and week-by-week plan on GitHub</a>.</p>
+    <p>Status: M1–M5 built and tested. Full details: <a href="https://github.com/monishchaparla/lsm-kv-store">README, code and week-by-week plan on GitHub</a>.</p>
   </div>
 </footer>
 </body>

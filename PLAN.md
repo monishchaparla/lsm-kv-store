@@ -1,12 +1,12 @@
 # Plan
 
-Status: In progress. A box is ticked only when its done-criterion has been demonstrated (build + tests).
+Status: M1–M5 done. A box is ticked only when its done-criterion has been demonstrated (build + tests, CI for sanitizer items). Future work below is not started.
 
 Rough pace: 8 weeks, part-time. Milestones M1–M5 are defined in [README.md](README.md#milestones).
 
 ## Week 1 — Skeleton and CI
 
-- [ ] CMake project: library target, `lsm_cli`, `lsm_bench`, `tests`
+- [x] CMake project: library target, `lsm_cli`, `lsm_bench`, `tests`
 - [x] GoogleTest wired in via CMake `FetchContent`
 - [x] GitHub Actions: Linux build + test, ASan + UBSan
 - [x] `clang-format` config and `-Wall -Wextra -Werror`
@@ -64,19 +64,19 @@ Rough pace: 8 weeks, part-time. Milestones M1–M5 are defined in [README.md](RE
 - [x] Drop overwritten entries; drop tombstones only at the bottom level
 - [x] Background compaction thread with safe handover of table sets to readers
 - [x] Crash-injection hooks at each step; tests reopen and verify
-- [ ] ThreadSanitizer CI job for compaction tests
-- [ ] **M4 done-criteria in README all met**
+- [x] ThreadSanitizer CI job for compaction tests
+- [x] **M4 done-criteria in README all met**
 
 ## Week 8 — Benchmark and write-up (M5)
 
-- [ ] `lsm_bench`: fill sequential, fill random, overwrite, read-hit, read-miss, mixed
-- [ ] Per-operation latency capture; report ops/sec, p50, p99
-- [ ] Print run parameters, compiler, build type, machine info with every run
-- [ ] Bloom on/off comparison run
-- [ ] Record write amplification, space amplification, recovery time
-- [ ] Fill `docs/` with format notes and measured results (real numbers only, with the command used)
-- [ ] Update README status line and results section
-- [ ] **M5 done-criteria in README all met**
+- [x] `lsm_bench`: fill sequential, fill random, overwrite, read-hit, read-miss, mixed
+- [x] Per-operation latency capture; report ops/sec, p50, p99
+- [x] Print run parameters, compiler, build type, machine info with every run
+- [x] Bloom on/off comparison run
+- [x] Record write amplification, space amplification, recovery time
+- [x] Fill `docs/` with format notes and measured results (real numbers only, with the command used)
+- [x] Update README status line and results section
+- [x] **M5 done-criteria in README all met**
 
 ## After M5 (future work, not scheduled)
 

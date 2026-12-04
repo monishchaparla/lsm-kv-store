@@ -1,10 +1,30 @@
-Status: Planned — implementation not started yet.
+Status: M1–M5 implemented. 75 tests pass locally (Windows, GCC 16.2) and in CI on Linux under ASan+UBSan and TSan. Benchmarks are from one machine; see [docs/results.md](docs/results.md).
 
 # lsm-kv-store
 
 A small embedded key-value storage engine in C++20, built on a Log-Structured Merge-tree (LSM-tree): memtable, write-ahead log with CRC32 recovery, sorted on-disk tables with a sparse index and Bloom filters, compaction, a CLI, and a benchmark binary.
 
-This repository currently holds the **plan only**. No engine code exists yet. Everything below describes what will be built and how it will be judged. See [PLAN.md](PLAN.md) for the week-by-week task list.
+All five milestones in [PLAN.md](PLAN.md) are built and tested. Networking, transactions, MVCC and replication are not.
+
+## Build and run
+
+Needs CMake 3.20+ and a C++20 compiler (tested with GCC 16.2 on Windows and Clang on Ubuntu in CI). GoogleTest is downloaded by CMake.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+
+build/lsm_cli ./data put hello world
+build/lsm_cli ./data get hello
+build/lsm_cli ./data del hello
+build/lsm_cli ./data scan [start [end]]
+build/lsm_cli ./data flush | compact | stats
+
+build/lsm_bench --num=200000 [--value_size=100] [--bloom_bits=10] [--sync=0]
+```
+
+Sanitizer builds: `-DLSM_SANITIZE=address,undefined` or `-DLSM_SANITIZE=thread` (Linux/macOS). MinGW has no ASan/TSan runtime; `-DLSM_UBSAN_TRAP=ON` gives UBSan in trap mode there.
 
 ## Problem and why it matters
 
@@ -62,9 +82,9 @@ Recovery: on open, read the MANIFEST to find live SSTables, then replay any WAL 
 
 Compaction: a background thread merges Level 0 into Level 1 and pushes overflow down levels, dropping overwritten values and, at the bottom level, tombstones.
 
-## File formats (planned)
+## File formats
 
-All integers little-endian. Lengths use varint unless noted. These are design intentions and may change during M1–M2; changes will be written into this section.
+All integers little-endian. Lengths use varint unless noted. Summary below; the exact layouts as implemented, and the crash ordering of each step, are in [docs/format.md](docs/format.md).
 
 **WAL record**
 
@@ -92,7 +112,7 @@ All integers little-endian. Lengths use varint unless noted. These are design in
 
 **MANIFEST**
 
-An append-only log of edits: `ADD_TABLE(level, file_id, smallest_key, largest_key)`, `REMOVE_TABLE(file_id)`, `SET_NEXT_FILE_ID`. Each record has a CRC32. A `CURRENT` file names the active MANIFEST. A new MANIFEST is written to a temp file and renamed into place.
+An append-only log of edits: `ADD_TABLE(level, file_id, file_size, smallest_key, largest_key)`, `REMOVE_TABLE(file_id)`, `SET_NEXT_FILE_ID`, plus `LOG_NUMBER` and `LAST_SEQ`. One record per edit, each with a CRC32, so a compaction's adds and removes switch atomically. A `CURRENT` file names the active MANIFEST; it is replaced by writing `CURRENT.tmp`, fsyncing it and renaming it into place.
 
 ## Tech stack
 
@@ -115,16 +135,23 @@ An append-only log of edits: `ADD_TABLE(level, file_id, smallest_key, largest_ke
 | M4 | Compaction | Background leveled compaction keeps Level 0 bounded, removes overwritten data and tombstones at the bottom level, and is safe against a crash at any step (tests inject a crash between each step). TSan job is clean. |
 | M5 | Benchmark binary + docs | Benchmark reports ops/sec and p50/p99 latency for fill, overwrite, read-hit, read-miss and mixed workloads, with run parameters and machine info printed. README results section filled with real, reproducible numbers and the command that produced them. |
 
-## Success metrics (to be measured later)
+## Results
 
-No results exist yet and none are claimed. The following will be measured on the finished engine and published with the exact command, hardware and compiler used:
+Measured 2026-12-04 on one Windows desktop (AMD64 Family 25 Model 80, 12 threads), GCC 16.2 `Release`, 200,000 keys, 19-byte keys, 100-byte values, single thread, `sync_every_write=false`. Median of 3 runs of `lsm_bench --num=200000`. Full tables, ranges and caveats: [docs/results.md](docs/results.md).
 
-- **Correctness:** model-check test against `std::map` passes for many random seeds. Crash-injection tests pass at every injected step. Zero ASan/UBSan/TSan findings in CI.
-- **Throughput:** ops/sec for sequential write, random write, random read (hit), random read (miss), and a mixed read/write workload.
-- **Latency:** p50 and p99 per operation type, measured per operation, not averaged.
-- **Bloom filter effect:** read-miss throughput and table reads per miss, with filters on versus off.
-- **Write amplification and space amplification:** bytes written to disk divided by bytes written by the user; on-disk size divided by live data size.
-- **Recovery time:** time to reopen as a function of WAL size.
+| Workload | ops/sec | p50 µs | p99 µs |
+|---|---|---|---|
+| fillseq | 32,332 | 24.7 | 127.0 |
+| fillrandom | 33,581 | 25.1 | 109.4 |
+| overwrite | 29,366 | 25.8 | 138.2 |
+| readhit | 18,663 | 45.4 | 213.8 |
+| readmiss | 262,349 | 2.0 | 51.9 |
+| mixed 50/50 | 25,102 | 32.8 | 139.5 |
+
+- **Bloom filters:** a missing key falls inside 3.55 tables on average. With filters (10 bits/key) it reads 0.030 data blocks per lookup; without them, 3.552. Read-miss throughput: 262,349 vs 13,346 ops/s.
+- **Write amplification** (WAL + SST bytes / user bytes) after 400,000 puts and compaction: 4.00. **Space amplification** (live SST bytes / live key+value bytes): 1.67.
+- **Recovery:** reopening with a 1 / 4 / 16 MiB WAL took 58–92 / 134–199 / 483–665 ms.
+- **Correctness:** model check against `std::map` agrees for 10 seeds (3,000 random ops each, with random flush, reopen and compaction). Crash injection passes at 19 named points. CI is clean under ASan+UBSan and TSan.
 
 ## Interview talking points
 
@@ -137,28 +164,28 @@ No results exist yet and none are claimed. The following will be measured on the
 - Leveled versus size-tiered compaction: write amplification, read amplification, space amplification.
 - How the MANIFEST gives atomic switch-over between old and new table sets.
 - How sequence numbers set up MVCC, and what would be needed for transactions, replication and a network layer.
-- What the sanitizers caught, and what the model-check and crash-injection tests caught (to be filled in during the build).
+- What the tests caught during the build: the sanitizer, model-check and crash-injection suites all passed on their first CI run, so no engine bug was found by them yet; the failures that did occur were in test code (a Bloom-counter test probing a key outside one table's range) and the build setup (missing `enable_testing()`, a test helper not linked).
 
-## How it will be tested
+## How it is tested
 
 - **Unit tests (GoogleTest):** CRC32 known vectors, varint encode/decode, WAL write/read, SSTable writer/reader, Bloom filter (no false negatives, measured false-positive rate), sparse index lookup.
 - **Corruption tests:** flip a byte, truncate at every offset in WAL and SSTable files, expect a clean error or clean recovery, never a crash or silent bad read.
-- **Crash-injection tests:** a test hook aborts the process (or fails a write) at named points: mid-WAL-append, after WAL before memtable, mid-flush, before/after MANIFEST update, mid-compaction. Reopen and verify against the expected state.
+- **Crash-injection tests:** a child process (`lsm_crash_helper`) runs a workload and exits immediately (`_Exit`, no flush) at a named point: mid-WAL-append, after WAL before memtable, mid-flush, before/after MANIFEST update, mid-compaction, mid-MANIFEST-append, before the `CURRENT` switch. The test reopens the database and checks every acknowledged write.
 - **Model-based randomized test:** run the same random `Put/Get/Delete` sequence against the engine and `std::map`, with random reopen and compaction events, and compare.
 - **Sanitizers in CI:** ASan + UBSan on every push; TSan on the compaction tests.
 - **Benchmarks:** separate binary, not part of the test run; results are recorded, never asserted.
 
-## Repository layout (planned)
+## Repository layout
 
 ```
 include/lsm/      public headers
-src/              wal, memtable, sstable, bloom, manifest, compaction, db
+src/              wal, memtable, sstable, bloom, manifest, iterator, db (flush + compaction)
 tools/            lsm_cli, lsm_bench
 tests/            GoogleTest suites
 docs/             format notes, benchmark results
-site/             static plan page
+site/             static project page
 ```
 
 ## License
 
-To be added when implementation starts.
+Not chosen yet. All rights reserved until a license file is added.
