@@ -1,34 +1,34 @@
 # Plan
 
-Status: Planned — implementation not started yet. Every box below is unchecked on purpose; tick them as the work is actually done.
+Status: In progress. A box is ticked only when its done-criterion has been demonstrated (build + tests).
 
 Rough pace: 8 weeks, part-time. Milestones M1–M5 are defined in [README.md](README.md#milestones).
 
 ## Week 1 — Skeleton and CI
 
 - [ ] CMake project: library target, `lsm_cli`, `lsm_bench`, `tests`
-- [ ] GoogleTest wired in via CMake `FetchContent`
+- [x] GoogleTest wired in via CMake `FetchContent`
 - [ ] GitHub Actions: Linux build + test, ASan + UBSan
-- [ ] `clang-format` config and `-Wall -Wextra -Werror`
-- [ ] CRC32 implementation with known-vector tests
-- [ ] Varint encode/decode with round-trip tests
-- [ ] Define `Status` / error type and the public `DB` interface header
+- [x] `clang-format` config and `-Wall -Wextra -Werror`
+- [x] CRC32 implementation with known-vector tests
+- [x] Varint encode/decode with round-trip tests
+- [x] Define `Status` / error type and the public `DB` interface header
 
 ## Week 2 — Memtable and WAL writer
 
-- [ ] Memtable: sorted structure with `Put`, `Get`, `Delete` (tombstone), ordered iterator
-- [ ] Sequence numbers assigned on every write
-- [ ] WAL record format implemented (CRC32, length, type, seq, key, value)
-- [ ] WAL writer with a configurable sync policy (every write / on demand)
-- [ ] Unit tests for memtable ordering and overwrite/delete behaviour
+- [x] Memtable: sorted structure with `Put`, `Get`, `Delete` (tombstone), ordered iterator
+- [x] Sequence numbers assigned on every write
+- [x] WAL record format implemented (CRC32, length, type, seq, key, value)
+- [x] WAL writer with a configurable sync policy (every write / on demand)
+- [x] Unit tests for memtable ordering and overwrite/delete behaviour
 
 ## Week 3 — Recovery and CLI (M1)
 
-- [ ] WAL reader: stop at torn tail or CRC mismatch, truncate file at last good record
-- [ ] `DB::Open` replays WAL into memtable
-- [ ] CLI: `put`, `get`, `del`, `scan` against a data directory
-- [ ] Corruption tests: flip a byte and truncate at every offset
-- [ ] Kill-and-reopen test restores every acknowledged write
+- [x] WAL reader: stop at torn tail or CRC mismatch, truncate file at last good record
+- [x] `DB::Open` replays WAL into memtable
+- [x] CLI: `put`, `get`, `del`, `scan` against a data directory
+- [x] Corruption tests: flip a byte and truncate at every offset
+- [x] Kill-and-reopen test restores every acknowledged write
 - [ ] **M1 done-criteria in README all met**
 
 ## Week 4 — SSTable writer and reader
